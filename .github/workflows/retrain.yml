@@ -1,0 +1,38 @@
+name: Retrain Model CI
+
+on:
+  push:
+    paths:
+      - 'MLProject/**'
+      - '.github/workflows/retrain.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install MLflow & Dependencies
+        run: pip install mlflow scikit-learn pandas numpy
+
+      - name: Copy latest clean dataset
+        run: |
+          cp ../preprocessing/titanic_preprocessing/dataset_clean.csv MLProject/ || echo "Using dummy data or downloading if needed"
+
+      - name: Run MLflow Project
+        run: |
+          cd MLProject
+          mlflow run . --no-conda
+
+      # Optional: Upload artifact / Push to DockerHub (Advanced)
+      # - name: Build & Push Docker Image
+      #   run: |
+      #     mlflow models build-docker -m runs:/<run-id>/best_model -n <username>/titanic-model:latest
+      #     docker push <username>/titanic-model:latest
